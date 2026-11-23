@@ -64,7 +64,8 @@ Local stores are Shopify + BinderPOS. Product variants are conditions (`Near Min
      - Verified 2026-10-16: the optimizer page and its three carts. "Select this cart" not yet clicked by the skill, confirm the cart afterward with the check script below.
    - Check the cart after every Mass Entry with this, in the tcgplayer tab, NAMES the cards just added:
      ```js
-     const secs=document.body.innerText.split('Save all items');
+     const t=document.body.innerText, cut=t.search(/Saved for later\n\d+ products/);
+     const secs=(cut<0?t:t.slice(0,cut)).split('Save all items');
      NAMES.map(n=>{const s=secs.find(x=>x.includes(n+'\n')); if(!s) return n+': MISSING';
        const i=s.indexOf(n+'\n'); const sh=(s.match(/Shipping\n(\$[\d.]+|FREE)/)||[])[1];
        return n+' | '+(s.includes('TCGplayer Direct')?'DIRECT':s.slice(0,40).replace(/\n/g,' '))+' | ship '+sh+' | '+s.slice(i,i+90).replace(/\n/g,' ')})
@@ -94,6 +95,7 @@ Tell the user in one line that the skill was updated.
 
 ## Change log
 
+- 2026-11-23: The cart check read the Saved for later section too, so 3 cards TCGPlayer had moved there (Mossborn Hydra, Quilled Greatwurm, Garruk's Uprising) showed as in the cart. The script now stops at the Saved for later heading. After the optimizer, also compare the summary Items count to the list. Never click buttons by bare text like '1' or '2', quantity and pagination share it.
 - 2026-11-12: Mass Entry adds that "fail" can land in Saved for later instead. TCGPlayer moves cards it cannot fill to Saved for later ("Some items have been moved to save for later"), so the cart looks unchanged. A 5-minute retry loop piled up 6-7 copies each of Rumor Gatherer, Skrelv and Thought Vessel there. After any add, check Saved for later for the card names before retrying, and never retry on a loop.
 
 - 2026-11-02: The /cart page showed "Hmm, that's not right" for over a day while the API was fine. Read the cart from `mpgateway.tcgplayer.com/v1/cart/<key>/summary`, key is CK in the StoreCart_PRODUCTION cookie, instead of treating the page as the truth. The cart was empty, and a Mass Entry add brought the page back. With Chrome's window hidden, the JS click on the Mass Entry button adds directly with no dialog, and the optimizer page does not mount. Mass Entry cannot find a card whose only printings have a suffix in the title (General Kreat, the Boltbringer (Anime)), use its product page, Clear Filters, first Add to Cart.

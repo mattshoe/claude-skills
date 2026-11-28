@@ -95,6 +95,7 @@ Tell the user in one line that the skill was updated.
 
 ## Change log
 
+- 2026-11-28: StorePass searches timed out now and then (Warp Gate, 30s read timeout) and plan.py crashed with no retry, so a 43-card run skipped Warp Gate entirely. plan.py now retries read timeouts and connection errors. Never report a store as having nothing when its lookup failed.
 - 2026-11-23: The cart check read the Saved for later section too, so 3 cards TCGPlayer had moved there (Mossborn Hydra, Quilled Greatwurm, Garruk's Uprising) showed as in the cart. The script now stops at the Saved for later heading. After the optimizer, also compare the summary Items count to the list. Never click buttons by bare text like '1' or '2', quantity and pagination share it.
 - 2026-11-12: Mass Entry adds that "fail" can land in Saved for later instead. TCGPlayer moves cards it cannot fill to Saved for later ("Some items have been moved to save for later"), so the cart looks unchanged. A 5-minute retry loop piled up 6-7 copies each of Rumor Gatherer, Skrelv and Thought Vessel there. After any add, check Saved for later for the card names before retrying, and never retry on a loop.
 

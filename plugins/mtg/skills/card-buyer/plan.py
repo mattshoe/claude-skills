@@ -45,6 +45,10 @@ def open_url(req, opener=None):
             if (e.code != 429 and e.code < 500) or attempt == 5: raise
             print(f"  retry {attempt + 1}: HTTP {e.code} {req.full_url}", file=sys.stderr, flush=True)
             time.sleep(min(30 * 2 ** attempt, 300))
+        except (TimeoutError, OSError) as e:  # read timeouts hit StorePass now and then, a retry clears them
+            if isinstance(e, urllib.error.HTTPError) or attempt == 5: raise
+            print(f"  retry {attempt + 1}: {e} {req.full_url}", file=sys.stderr, flush=True)
+            time.sleep(5 * (attempt + 1))
 
 def get(url, opener=None):
     return open_url(urllib.request.Request(url, headers=UA), opener)

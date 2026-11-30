@@ -50,7 +50,8 @@ runtime dependencies. Keep it that way.
 1. **D1 is the source of truth.** The Google Drive shards are a frozen
    rollback. Never write to them, and never treat them as current.
 2. **Collections are per owner and never merged.** A query without
-   `WHERE owner = ...` sums two people.
+   `WHERE owner_id = ...` sums two people. Filter on `owner_id`, never the
+   `owner` name column.
 3. **Reads are open; anything that writes needs a token.** `/query` decides by
    parsing the statement, so a write that sneaks past `isReadOnly` is a
    security bug, not a quirk. The `logs` table is gated on reads too, because

@@ -57,7 +57,7 @@ lock on the collection. **Say so when it happens**, so they can decide whether
 the deck list needs editing too:
 
 ```sql
-SELECT deck, name, qty FROM deck_gaps WHERE owner = '$MTG_OWNER';
+SELECT deck, name, qty FROM deck_gaps WHERE owner_id = $MTG_OWNER_ID;
 ```
 
 Note the asymmetry with deck editing: editing a deck's list *buys* what bulk

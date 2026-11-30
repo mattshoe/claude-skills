@@ -21,8 +21,8 @@ Nothing about a deployment is hardcoded. Every skill reads it from
 |---|---|
 | `MTG_API_URL` | the Worker, no trailing slash |
 | `MTG_WEB_URL` | the web UI |
-| `MTG_OWNER` | your owner name in `cards.owner` |
-| `MTG_OWNER_ID` | your owner id in `card_usage.owner_id` |
+| `MTG_OWNER` | your owner name, for the `owner` field of write requests only |
+| `MTG_OWNER_ID` | your owner id, `owner_id` on every table and view. Filter on this |
 | `MTG_ADMIN_PASSWORD` | mints write tokens, never commit it |
 | `MTG_API_REPO` | local checkout of the API code |
 | `MTG_BACKUP_DIR` | where backups land |
@@ -48,7 +48,7 @@ Arbitrary read-only SQL. One statement per call.
 ```bash
 curl -s -X POST $MTG_API_URL/query \
   -H 'content-type: application/json' \
-  -d '{"sql":"SELECT name, qty FROM cards WHERE owner = ? AND cmc <= 2 LIMIT 20","params":["$MTG_OWNER"],"fmt":"objects"}'
+  -d '{"sql":"SELECT name, qty FROM cards WHERE owner_id = ? AND cmc <= 2 LIMIT 20","params":[$MTG_OWNER_ID],"fmt":"objects"}'
 ```
 
 - `fmt`: `rows` (default — `cols` once, rows as arrays, cheapest to read),
@@ -120,7 +120,10 @@ it free.
 ## Gotchas that have each caused a real bug
 
 - **Owner.** A database can hold several owners and the collections are never
-  merged. A query without `WHERE owner = ...` silently sums two people.
+  merged. Always filter `WHERE owner_id = $MTG_OWNER_ID`. Never filter on the
+  `owner` name column: it was left blank on everything written from 2026-10-08
+  until migration 0016, and that miss has hidden decks more than once. Views
+  like `card_usage`, `totals` and `deck_gaps` only have `owner_id`.
 - **Colour identity is stored alphabetically.** Azorius is `'UW'`, not `'WU'`;
   Golgari is `'BG'`. Sort the letters before comparing, or exact-match returns
   nothing.

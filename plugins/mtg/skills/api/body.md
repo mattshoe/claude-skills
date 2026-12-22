@@ -21,7 +21,6 @@ Nothing about a deployment is hardcoded. Every skill reads it from
 |---|---|
 | `MTG_API_URL` | the Worker, no trailing slash |
 | `MTG_WEB_URL` | the web UI |
-| `MTG_OWNER` | your owner name, for the `owner` field of write requests only |
 | `MTG_OWNER_ID` | your owner id, `owner_id` on every table and view. Filter on this |
 | `MTG_ADMIN_PASSWORD` | mints write tokens, never commit it |
 | `MTG_API_REPO` | local checkout of the API code |
@@ -75,16 +74,33 @@ TOKEN=$(curl -s -X POST $MTG_API_URL/admin \
 Tokens do not expire — rotating `ADMIN_PASSWORD` is what revokes them.
 Then send `-H "authorization: Bearer $TOKEN"`.
 
+That token is the operator, and the operator has no collection of its own.
+`/cards/add`, `/cards/remove` and `/decks/create` must say whose collection
+they mean with `collection`, the account's public key, which is `users.key`:
+
+```bash
+COLLECTION=$(curl -s -X POST $MTG_API_URL/query -H 'content-type: application/json' \
+  -d "{\"sql\":\"SELECT key FROM users WHERE id = $MTG_OWNER_ID\"}" \
+  | python3 -c 'import json,sys;print(json.load(sys.stdin)["rows"][0][0])')
+```
+
+Leave `collection` out and the operator gets a 400. An `owner` field in the
+body is refused with a 400 too, it is gone.
+
+A deck is addressed by its `key`, the `decks.key` column. Never by slug,
+`decks.slug` is null on every deck made in the app.
+
 **Always dry-run first.** Every write endpoint takes `"dry_run": true`, returns
 exactly what it would do, and writes nothing. Show the user that before applying.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /cards/add` | `{owner, list, dry_run}` — a decklist in, cards added |
+| `POST /cards/add` | `{collection, list, dry_run}` — a decklist in, cards added |
 | `POST /cards/remove` | same shape, cards taken out |
-| `POST /decks/create` | a new deck from the wizard: `{name, format, owner, commander, bracket, list}` |
-| `POST /decks/list` | `{slug, commander, list}` — replaces a deck's list wholesale |
-| `POST /decks/disassemble` | `{slug}` — deletes the deck, its cards go back to bulk |
+| `POST /decks/create` | a new deck from the wizard: `{collection, name, format, commander, bracket, list}`, the reply carries the new deck's `key` |
+| `POST /decks/list` | `{key, commander, list}` — replaces a deck's list wholesale |
+| `POST /decks/rename` | `{key, name}` — the name and nothing else |
+| `POST /decks/disassemble` | `{key}` — deletes the deck, its cards go back to bulk |
 | `GET /decks/formats` | the formats a deck can be |
 | `POST /query` | read-only for everybody, admin included: only SELECT, WITH, VALUES and EXPLAIN run |
 | `GET`/`POST /fetch-lists` | an account's saved Fetch lists, the whole set; the admin token names the account with `?user=<id>` to read and `"user": <id>` to write |
@@ -137,7 +153,7 @@ it free.
   nothing will buy them.
 - **D1 caps a statement at 100 bound parameters.** Chunk, or inline values you
   have validated.
-- **Grouping fans out across printings.** `GROUP BY owner, name_norm` and take
+- **Grouping fans out across printings.** `GROUP BY owner_id, name_norm` and take
   `MIN(id)` for a representative row.
 - **`deck_cards` dedupes by name with `qty`** — always `SUM(qty)`.
 
@@ -151,6 +167,19 @@ with full Scryfall enrichment so a real row exists. The reply carries
 
 Proxy and PROPOSED decks buy nothing, because `card_usage` does not count them
 as consuming anything.
+
+**Read `acquired` in every dry run, even for cards the edit does not touch.**
+The whole list is re-sourced on each edit. If another deck already claims
+every copy of a card this deck holds, `card_usage.free` is below zero for it
+and the edit buys one more copy, although that card was not part of the
+change. There is no option to leave it short. If the user does not own the
+extra copy, apply the edit, then take the copy back out with `/cards/remove`.
+That leaves the collection as it was and the over-claim in place, and the
+next edit of the deck will want to buy it again.
+
+`sources` in the body, `{name_norm: 'bulk' | 'transfer' | 'buy'}`, picks where
+copies come from when bulk cannot cover them. `transfer` takes spare copies
+from the other collection, `buy` skips bulk and adds new copies.
 
 ## Maintenance and backups
 

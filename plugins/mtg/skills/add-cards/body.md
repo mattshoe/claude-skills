@@ -21,7 +21,7 @@ TOKEN=$(curl -s -X POST $MTG_API_URL/admin \
 curl -s -X POST $MTG_API_URL/cards/add \
   -H 'content-type: application/json' -H "authorization: Bearer $TOKEN" \
   -H 'user-agent: mtg-cli/1.0' \
-  -d '{"owner":"$MTG_OWNER","dry_run":true,"list":"4 Lightning Bolt (2X2) 117\n2x Counterspell"}'
+  -d "{\"collection\":\"$COLLECTION\",\"dry_run\":true,\"list\":\"4 Lightning Bolt (2X2) 117\\n2x Counterspell\"}"
 ```
 
 For a long list, build the JSON with a script rather than escaping newlines by
@@ -30,8 +30,8 @@ hand:
 ```bash
 python3 -c '
 import json,os,sys
-print(json.dumps({"owner":"$MTG_OWNER","dry_run":True,"list":open(sys.argv[1]).read()}))
-' /path/to/list.txt > /tmp/body.json
+print(json.dumps({"collection":sys.argv[2],"dry_run":True,"list":open(sys.argv[1]).read()}))
+' /path/to/list.txt "$COLLECTION" > /tmp/body.json
 curl -s -X POST .../cards/add -H "authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' -d @/tmp/body.json
 ```
@@ -59,9 +59,11 @@ qty_after]`. Surface, rather than burying:
 **3. Apply once they confirm.** Same body with `"dry_run": false`, then report
 the new totals by querying, not from memory.
 
-## Which owner
+## Which collection
 
-Always send `owner` explicitly, `$MTG_OWNER` unless told otherwise. If the
+Always send `collection`, the key of the account the cards belong to. It is
+`users.key`, and the api skill has the one-line lookup that sets `$COLLECTION`
+from `$MTG_OWNER_ID`. An `owner` field is refused with a 400. If the
 database holds more than one owner and there is any doubt whose cards these
 are, ask. Collections are never merged and there is no cheap undo.
 

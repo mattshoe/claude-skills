@@ -22,11 +22,11 @@ backup.
 curl -s -X POST $MTG_API_URL/cards/remove \
   -H 'content-type: application/json' -H "authorization: Bearer $TOKEN" \
   -H 'user-agent: mtg-cli/1.0' \
-  -d '{"owner":"$MTG_OWNER","dry_run":true,"list":"1 Sol Ring\n2 Lightning Bolt (2X2) 117"}'
+  -d "{\"collection\":\"$COLLECTION\",\"dry_run\":true,\"list\":\"1 Sol Ring\\n2 Lightning Bolt (2X2) 117\"}"
 ```
 
 **2. Show them the plan.** Each `changes` row is `[name, set,
-collector_number, finish, qty_before, qty_after]`. Check especially:
+collector_number, finish, qty_before, qty_after, scryfall_id]`. Check especially:
 
 - **Which printing it picked.** Without a set code, copies come out of the
   plainest printing first. If they meant the foil or a specific set, say which
@@ -63,9 +63,11 @@ SELECT deck, name, qty FROM deck_gaps WHERE owner_id = $MTG_OWNER_ID;
 Note the asymmetry with deck editing: editing a deck's list *buys* what bulk
 cannot cover, but removing cards directly does not touch any deck.
 
-## Which owner
+## Which collection
 
-Always send `owner` explicitly, `$MTG_OWNER` unless told otherwise. If there is
+Always send `collection`, the key of the account the cards belong to. It is
+`users.key`, and the api skill has the one-line lookup that sets `$COLLECTION`
+from `$MTG_OWNER_ID`. An `owner` field is refused with a 400. If there is
 any doubt whose cards these are, ask.
 
 ## Notes

@@ -37,7 +37,7 @@ Local stores are Shopify + BinderPOS. Product variants are conditions (`Near Min
    - DIGITAL-ONLY, Alchemy and other cards with no paper copy. TCGPlayer Mass Entry fails the whole list on one of these.
    - FREE IN BULK, `card_usage.free > 0` for owner_id $MTG_OWNER_ID. They pull these from bulk instead.
    - BOUGHT THIS CONVERSATION, already in `$SCRATCH/bought.txt`.
-   Cards they own but that are all in decks are kept and bought. Always filter `owner_id = 1`, never `owner = '$MTG_OWNER'`, some rows have a null owner.
+   Cards they own but that are all in decks are kept and bought. Always filter `owner_id = 1`, never the `owner` name column, some rows have a null owner.
 1. If UNKNOWN guesses were added, fix want.txt by hand.
 2. Run (optionally with `CARD_STORES=<host>,<host>` to change store order for one run) `python3 <skill base directory>/plan.py < want.txt > plan.json` (seconds, not minutes). It is read-only. It does the whole local chain: non-foil pass through every local store, then foil pass for what is left. Output: per store `cart_items`, `lines`, `subtotal`, and `tcgplayer` (lines nobody local had).
 3. Add to carts in Chrome (the user's real browser, so the cart is their). Load the claude-in-chrome skill first. For each store with non-empty `cart_items`:

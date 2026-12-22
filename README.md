@@ -29,7 +29,6 @@ The mtg skills hold no URLs, owners, stores or credentials. Put yours in `~/.mtg
 ```
 MTG_API_URL=https://your-worker.example.workers.dev
 MTG_WEB_URL=https://your-site.example.com
-MTG_OWNER=yourname
 MTG_OWNER_ID=1
 MTG_ADMIN_PASSWORD=...
 MTG_API_REPO=/path/to/mtg-api

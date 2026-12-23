@@ -34,7 +34,7 @@ STOREPASS = dict(p.strip().split("=", 1) for p in os.environ.get("CARD_STOREPASS
 # CARD_SHOPIFY="host=shop.myshopify.com,host=shop.myshopify.com"
 SHOPS = dict(p.strip().split("=", 1) for p in os.environ.get("CARD_SHOPIFY", "").split(",") if "=" in p)
 CONDITIONS = ["Near Mint", "Lightly Played", "Moderately Played"]
-UA = {"User-Agent": "Mozilla/5.0", "Accept": "application/json, text/html;q=0.9, */*;q=0.8"}
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36", "Accept": "application/json, text/html;q=0.9, */*;q=0.8"}
 
 def open_url(req, opener=None):
     time.sleep(1.0)  # stay polite, the stores throttle bursts
